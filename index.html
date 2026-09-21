@@ -744,8 +744,8 @@ function tabPrep(w){
   <div class="dictate-box">La dictée utilise la reconnaissance vocale de votre navigateur. Selon l’appareil, elle peut être indisponible dans cet aperçu — elle fonctionnera normalement une fois l’application installée.</div>
  </div>`
 }
-function saveNotes(v){const w=wedding();w.notes=v;clearTimeout(window._nt);window._nt=setTimeout(()=>sb.from('velvet_weddings').update({notes:v}).eq('id',w.id),400)}
-function savePreambule(v){const w=wedding();w.preambule=v;clearTimeout(window._pt);window._pt=setTimeout(()=>sb.from('velvet_weddings').update({preambule:v}).eq('id',w.id),400)}
+function saveNotes(v){const w=wedding();w.notes=v;clearTimeout(window._nt);window._nt=setTimeout(async()=>{await sb.from('velvet_weddings').update({notes:v}).eq('id',w.id)},400)}
+function savePreambule(v){const w=wedding();w.preambule=v;clearTimeout(window._pt);window._pt=setTimeout(async()=>{await sb.from('velvet_weddings').update({preambule:v}).eq('id',w.id)},400)}
 async function generatePreambule(){
  const w=wedding();
  const btn=$('#genPreambuleBtn'),status=$('#preambuleStatus'),box=$('#preambuleBox');
@@ -990,6 +990,8 @@ async function doLogin(){
   speech:r.speech||'',vows:r.vows||'',answers:r.answers||{},skipped:r.skipped_question_ids||[]};
  let w=db.weddings.find(x=>x.id===r.wedding_id);
  if(w){
+  Object.assign(w,{names:r.wedding_names,date:r.wedding_date,place:r.wedding_place,
+   answersDeadline:r.answers_deadline,speechDeadline:r.speech_deadline,constellationSent:r.constellation_sent});
   const idx=w.people.findIndex(x=>x.id===p.id);
   if(idx>=0)w.people[idx]=p;else w.people.push(p);
  }else{
@@ -1014,7 +1016,7 @@ function viewWelcome(){
   <button class="btn primary" style="margin-top:26px" onclick="startQuestions()">${pct(p)>0?'Reprendre mon parcours':'Commencer'}</button>
   <div class="row" style="justify-content:center;margin-top:14px;gap:10px">
    <button class="btn ghost" onclick="st.view='vows';render()">✎ ${(p.vows||'').trim()?'Reprendre mes vœux':'Écrire mes vœux'}</button>
-   ${wedding().constellationSent?`<button class="btn ghost" onclick="st.view='guest-constellation';render()">✦ Découvrir votre Constellation</button>`:''}
+   ${wedding().constellationSent?`<button class="btn ghost" onclick="openGuestConstellation()">✦ Découvrir votre Constellation</button>`:''}
   </div>
  </div></div>`
 }
@@ -1054,7 +1056,7 @@ function viewQuestion(){
   <button class="quit-link" onclick="st.personId=null;st.view='guest-login';render()">← Quitter (tout est déjà enregistré)</button>
  </div>`
 }
-function saveAnswerRemote(qi,text){sb.rpc('velvet_save_answer',{p_code:st.guestCode,p_qi:qi,p_answer:text})}
+async function saveAnswerRemote(qi,text){await sb.rpc('velvet_save_answer',{p_code:st.guestCode,p_qi:qi,p_answer:text})}
 function autosaveAnswer(v){
  const p=person();p.answers=p.answers||{};
  clearTimeout(window._at);window._at=setTimeout(()=>{
@@ -1110,12 +1112,24 @@ function viewSummary(){
   <h2 style="font-size:24px;font-weight:500;margin-top:6px">${pc===100?'Tout est prêt.':'C’est déjà très bien.'}</h2>
   <p class="lead" style="margin-top:12px">${pend.length?`Il reste ${pend.length} question${pend.length>1?'s':''} que vous avez laissée${pend.length>1?'s':''} de côté. Vous pouvez ${pend.length>1?'les':'la'} reprendre maintenant, ou revenir plus tard avec votre code.`:'Vous avez parcouru toutes les questions. Merci pour votre confiance.'}</p>
   ${pend.length?`<button class="btn primary" style="margin-top:22px" onclick="resumePending()">Reprendre les questions restantes</button>`:''}
-  ${wedding().constellationSent?`<div><button class="btn ghost" style="margin-top:12px" onclick="st.view='guest-constellation';render()">✦ Découvrir votre Constellation</button></div>`:''}
+  ${wedding().constellationSent?`<div><button class="btn ghost" style="margin-top:12px" onclick="openGuestConstellation()">✦ Découvrir votre Constellation</button></div>`:''}
   <div><button class="btn ghost" style="margin-top:12px" onclick="st.personId=null;st.view='guest-login';render()">Terminer pour aujourd’hui</button></div>
  </div></div>`
 }
 function resumePending(){const p=pendingList(person());if(!p.length)return;st.pendingOnly=true;st.qIndex=p[0].i;st.view='question';render()}
 
+async function openGuestConstellation(){
+ const w=wedding();
+ const {data}=await sb.rpc('velvet_get_constellation_data',{p_code:st.guestCode});
+ if(data&&data.length){
+  data.forEach(row=>{
+   let mp=w.people.find(x=>x.name===row.person_name&&x.role==='marie');
+   if(mp)mp.answers=row.answers||{};
+   else w.people.push({id:crypto.randomUUID(),name:row.person_name,role:'marie',answers:row.answers||{},skipped:[]});
+  });
+ }
+ st.view='guest-constellation';render();
+}
 function viewGuestConstellation(){
  const w=wedding();
  return `<div class="guest-shell view-enter"><div class="panel" style="max-width:820px">
@@ -1145,7 +1159,7 @@ function viewSpeaker(){
  <button class="quit-link" onclick="st.personId=null;st.view='guest-login';render()">← Quitter</button>
  </div>`
 }
-function saveSpeech(v){const p=person();p.speech=v;clearTimeout(window._st);window._st=setTimeout(()=>{sb.rpc('velvet_save_speech',{p_code:st.guestCode,p_text:v});const w=v.trim().split(/\s+/).filter(Boolean).length;const el=$('#wc');if(el)el.textContent=`${w} mots · env. ${Math.max(1,Math.round(w/140))} min`},350)}
+function saveSpeech(v){const p=person();p.speech=v;clearTimeout(window._st);window._st=setTimeout(async()=>{await sb.rpc('velvet_save_speech',{p_code:st.guestCode,p_text:v});const w=v.trim().split(/\s+/).filter(Boolean).length;const el=$('#wc');if(el)el.textContent=`${w} mots · env. ${Math.max(1,Math.round(w/140))} min`},350)}
 
 function viewVows(){
  const p=person(),words=(p.vows||'').trim().split(/\s+/).filter(Boolean).length;
@@ -1159,7 +1173,7 @@ function viewVows(){
  <button class="quit-link" onclick="st.view='welcome';render()">← Retour</button>
  </div>`
 }
-function saveVows(v){const p=person();p.vows=v;clearTimeout(window._vt);window._vt=setTimeout(()=>{sb.rpc('velvet_save_vows',{p_code:st.guestCode,p_text:v});const w=v.trim().split(/\s+/).filter(Boolean).length;const el=$('#vwc');if(el)el.textContent=`${w} mots · env. ${Math.max(1,Math.round(w/140))} min`},350)}
+function saveVows(v){const p=person();p.vows=v;clearTimeout(window._vt);window._vt=setTimeout(async()=>{await sb.rpc('velvet_save_vows',{p_code:st.guestCode,p_text:v});const w=v.trim().split(/\s+/).filter(Boolean).length;const el=$('#vwc');if(el)el.textContent=`${w} mots · env. ${Math.max(1,Math.round(w/140))} min`},350)}
 
 /* subtle decorative starfield on question screen */
 const reduceMotion=()=>window.matchMedia('(prefers-reduced-motion: reduce)').matches;
