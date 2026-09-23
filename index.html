@@ -422,7 +422,7 @@ function viewAdminLogin(){
  const step2=!!pendingLoginEmail;
  return `<div class="view-enter" style="min-height:100vh;display:flex;align-items:center;justify-content:center;padding:20px">
   <div style="width:100%;max-width:400px">
-   <div class="mark" style="justify-content:center;margin-bottom:26px"><svg width="22" height="22" viewBox="0 0 24 24" fill="none"><circle cx="12" cy="5" r="1.6" fill="var(--gold)"/><circle cx="19" cy="12" r="1.2" fill="var(--gold)"/><circle cx="12" cy="19" r="1.6" fill="var(--gold)"/><circle cx="5" cy="12" r="1.2" fill="var(--gold)"/><path d="M12 5 19 12 12 19 5 12Z" stroke="var(--gold)" stroke-width="0.8" opacity=".6"/></svg>Velvet Ceremony</div>
+   <div class="mark" style="justify-content:center;margin-bottom:26px"><svg width="22" height="22" viewBox="0 0 24 24" fill="none"><path d="M12 2C12.45 7.2 13.3 9.55 19 10C13.3 10.45 12.45 12.8 12 18C11.55 12.8 10.7 10.45 5 10C10.7 9.55 11.55 7.2 12 2Z" fill="var(--gold)"/></svg>Velvet Ceremony</div>
    <div class="card" style="text-align:center">
     ${step2?`
     <h1 style="font-size:24px;font-weight:500">Vérification</h1>
@@ -455,7 +455,7 @@ function viewAdminLogin(){
 function shellStart(activeNav){
  return `<div class="admin-shell view-enter">
   <aside class="rail">
-   <div class="mark"><svg width="22" height="22" viewBox="0 0 24 24" fill="none"><circle cx="12" cy="5" r="1.6" fill="var(--gold)"/><circle cx="19" cy="12" r="1.2" fill="var(--gold)"/><circle cx="12" cy="19" r="1.6" fill="var(--gold)"/><circle cx="5" cy="12" r="1.2" fill="var(--gold)"/><path d="M12 5 19 12 12 19 5 12Z" stroke="var(--gold)" stroke-width="0.8" opacity=".6"/></svg>Velvet Ceremony</div>
+   <div class="mark"><svg width="22" height="22" viewBox="0 0 24 24" fill="none"><path d="M12 2C12.45 7.2 13.3 9.55 19 10C13.3 10.45 12.45 12.8 12 18C11.55 12.8 10.7 10.45 5 10C10.7 9.55 11.55 7.2 12 2Z" fill="var(--gold)"/></svg>Velvet Ceremony</div>
    <nav>
     <a class="${activeNav==='w'?'active':''}" onclick="st.view='admin-weddings';render()">Mariages</a>
     <a class="${activeNav==='b'?'active':''}" onclick="st.view='admin-bank';render()">Banque de questions</a>
