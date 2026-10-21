@@ -493,7 +493,7 @@ function viewAdminBank(){
  const grouped={};
  db.bank.forEach(q=>{(grouped[q.theme]=grouped[q.theme]||[]).push(q)});
  return shellStart('b')+`
-  <div class="admin-header"><div class="eyebrow">Mon patrimoine</div><h1>Banque de questions</h1>
+  <div class="admin-header"><div class="eyebrow">Vos questions</div><h1>Banque de questions</h1>
   <p>Ce sont toutes les questions que vous posez depuis toujours aux mariés. Rien n’est supprimé : désactivez celles que vous ne voulez plus poser, ou modifiez leur formulation — le changement s’applique à tous les mariages.</p></div>
   ${Object.keys(THEMES).map(k=>{
     const items=grouped[k]||[];
