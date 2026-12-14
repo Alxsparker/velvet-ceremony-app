@@ -973,19 +973,16 @@ function viewGuestLogin(){
   <div><button class="btn primary" style="margin-top:8px" id="loginBtnGuest" onclick="doLogin()">Entrer dans mon espace</button></div>
   <p class="muted" id="loginCodeStatus" style="margin-top:10px;font-size:12.5px;min-height:16px"></p>
   <button class="quit-link" style="position:static;margin-top:4px;opacity:.5" onclick="history.replaceState(null,'','?sev');st.view='admin-login';render()">Vous êtes Sève ? Connexion officiante</button>
+  <p class="muted" style="margin-top:18px;font-size:11px;opacity:.45">✦ Velvet Ceremony, une&nbsp;création Love&nbsp;&amp;&nbsp;Live pour nos&nbsp;mariages</p>
  </div>
  </div>`
 }
-async function doLogin(){
- const btn=$('#loginBtnGuest'),status=$('#loginCodeStatus');
- const c=$('#loginCode').value.trim().toUpperCase();
- if(!c)return;
- if(btn){btn.disabled=true}if(status)status.textContent='Vérification…';
+async function loginAsGuest(c){
  const {data,error}=await sb.rpc('velvet_get_person_by_code',{p_code:c});
- if(btn)btn.disabled=false;
  const r=data&&data[0];
- if(error||!r){if(status)status.textContent='Ce code n’est pas reconnu.';return}
+ if(error||!r)return false;
  st.guestCode=c;
+ try{localStorage.setItem('vc_guest_code',c)}catch(e){}
  const p={id:r.person_id,name:r.name,role:r.role,relation:r.relation,code:c,
   speech:r.speech||'',vows:r.vows||'',answers:r.answers||{},skipped:r.skipped_question_ids||[]};
  let w=db.weddings.find(x=>x.id===r.wedding_id);
@@ -1001,7 +998,18 @@ async function doLogin(){
   db.weddings.push(w);
  }
  st.weddingId=w.id;st.personId=p.id;st.pendingOnly=false;st.qIndex=activeBank()[0]?.i??0;
- st.view=p.role==='intervenant'?'speaker':'welcome';render()
+ st.view=p.role==='intervenant'?'speaker':'welcome';
+ return true;
+}
+async function doLogin(){
+ const btn=$('#loginBtnGuest'),status=$('#loginCodeStatus');
+ const c=$('#loginCode').value.trim().toUpperCase();
+ if(!c)return;
+ if(btn){btn.disabled=true}if(status)status.textContent='Vérification…';
+ const ok=await loginAsGuest(c);
+ if(btn)btn.disabled=false;
+ if(!ok){if(status)status.textContent='Ce code n’est pas reconnu.';return}
+ render()
 }
 function viewWelcome(){
  const p=person();
@@ -1053,7 +1061,7 @@ function viewQuestion(){
    </div>
   </div>
   <div class="autosave" id="autosaveBox"><i></i> <span id="autosaveText">Sauvegarde automatique</span></div>
-  <button class="quit-link" onclick="st.personId=null;st.view='guest-login';render()">← Quitter (tout est déjà enregistré)</button>
+  <button class="quit-link" onclick="try{localStorage.removeItem('vc_guest_code')}catch(e){};st.personId=null;st.view='guest-login';render()">← Quitter (tout est déjà enregistré)</button>
  </div>`
 }
 async function saveAnswerRemote(qi,text){await sb.rpc('velvet_save_answer',{p_code:st.guestCode,p_qi:qi,p_answer:text})}
@@ -1113,10 +1121,33 @@ function viewSummary(){
   <p class="lead" style="margin-top:12px">${pend.length?`Il reste ${pend.length} question${pend.length>1?'s':''} que vous avez laissée${pend.length>1?'s':''} de côté. Vous pouvez ${pend.length>1?'les':'la'} reprendre maintenant, ou revenir plus tard avec votre code.`:'Vous avez parcouru toutes les questions. Merci pour votre confiance.'}</p>
   ${pend.length?`<button class="btn primary" style="margin-top:22px" onclick="resumePending()">Reprendre les questions restantes</button>`:''}
   ${wedding().constellationSent?`<div><button class="btn ghost" style="margin-top:12px" onclick="openGuestConstellation()">✦ Découvrir votre Constellation</button></div>`:''}
+  <div><button class="btn ghost" style="margin-top:12px" onclick="exportMyAnswers()">💾 Garder une&nbsp;copie de&nbsp;mes&nbsp;réponses</button></div>
+  <p class="muted" style="font-size:12px;margin-top:6px">Un&nbsp;fichier texte avec tout ce&nbsp;que&nbsp;vous avez écrit, juste par&nbsp;sécurité de&nbsp;notre côté.</p>
   <div><button class="btn ghost" style="margin-top:12px" onclick="st.personId=null;st.view='guest-login';render()">Terminer pour aujourd’hui</button></div>
  </div></div>`
 }
 function resumePending(){const p=pendingList(person());if(!p.length)return;st.pendingOnly=true;st.qIndex=p[0].i;st.view='question';render()}
+function exportMyAnswers(){
+ const p=person(),w=wedding();
+ let out=`Vos réponses — ${w.names}\n${p.name}\nTéléchargé le ${new Date().toLocaleDateString('fr-FR')}\n`;
+ Object.keys(THEMES).forEach(k=>{
+  const items=activeBank().filter(q=>q.theme===k);
+  if(!items.length)return;
+  out+=`\n\n== ${THEMES[k].label} ==\n`;
+  items.forEach(q=>{
+   const a=(p.answers||{})[q.i];
+   const skipped=(p.skipped||[]).includes(q.i);
+   out+=`\n${q.text}\n${a&&a.trim()?a:(skipped?'(question passée)':'(pas de réponse)')}\n`;
+  });
+ });
+ if(p.vows&&p.vows.trim())out+=`\n\n== Vos vœux (brouillon) ==\n${p.vows}\n`;
+ const blob=new Blob([out],{type:'text/plain;charset=utf-8'});
+ const url=URL.createObjectURL(blob);
+ const a=document.createElement('a');
+ a.href=url;a.download=`reponses-${(p.name||'mariage').toLowerCase().replace(/[^a-z0-9]+/g,'-')}.txt`;
+ document.body.appendChild(a);a.click();a.remove();
+ setTimeout(()=>URL.revokeObjectURL(url),2000);
+}
 
 async function openGuestConstellation(){
  const w=wedding();
@@ -1156,7 +1187,7 @@ function viewSpeaker(){
   <textarea class="speaker-textarea" style="text-align:left;margin-top:26px" id="speech" lang="fr" spellcheck="true" oninput="saveSpeech(this.value)" placeholder="Votre texte…">${esc(p.speech||'')}</textarea>
   <div class="row between"><span class="tag" id="wc">${words} mots · env. ${Math.max(1,Math.round(words/140))} min</span><span class="tag ok">Sauvegarde automatique</span></div>
  </div>
- <button class="quit-link" onclick="st.personId=null;st.view='guest-login';render()">← Quitter</button>
+ <button class="quit-link" onclick="try{localStorage.removeItem('vc_guest_code')}catch(e){};st.personId=null;st.view='guest-login';render()">← Quitter</button>
  </div>`
 }
 function saveSpeech(v){const p=person();p.speech=v;clearTimeout(window._st);window._st=setTimeout(async()=>{await sb.rpc('velvet_save_speech',{p_code:st.guestCode,p_text:v});const w=v.trim().split(/\s+/).filter(Boolean).length;const el=$('#wc');if(el)el.textContent=`${w} mots · env. ${Math.max(1,Math.round(w/140))} min`},350)}
@@ -1246,6 +1277,10 @@ function drawVeil(){
   st.view=wantsAdmin?'admin-weddings':st.view;
  }
  else if(isAdminView(st.view))st.view='admin-login';
+ else if(st.view==='guest-login'){
+  let saved;try{saved=localStorage.getItem('vc_guest_code')}catch(e){}
+  if(saved)await loginAsGuest(saved);
+ }
  render();
 })();
 </script>
