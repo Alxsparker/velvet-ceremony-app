@@ -598,7 +598,7 @@ function personRect(p){
 }
 async function copyInvite(id){
  const p=wedding().people.find(x=>x.id===id);
- const t=`${p.name}, voici votre accès personnel pour le mariage de ${wedding().names}.\nLien : [lien du mariage]\nVotre code : ${p.code}`;
+ const t=`${p.name}, voici votre accès personnel pour le mariage de ${wedding().names}.\nLien : https://app.loveandlive.fr/\nVotre code : ${p.code}`;
  if(p.email){
   window.location.href=`mailto:${encodeURIComponent(p.email)}?subject=${encodeURIComponent('Votre accès — mariage de '+wedding().names)}&body=${encodeURIComponent(t)}`;
   return;
