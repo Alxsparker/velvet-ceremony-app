@@ -417,14 +417,20 @@ function render(){
  document.documentElement.style.setProperty('--vel-gold',pal.c);
  document.documentElement.style.setProperty('--vel-gold-strong',pal.strong);
  if(ink&&st.view==='admin-wedding'&&curW){
-  document.documentElement.style.background=`color-mix(in srgb,${pal.c} 7%,white)`;
+  document.documentElement.style.background=`color-mix(in srgb,${pal.c} 14%,white)`;
   document.documentElement.style.setProperty('--ink-gold',pal.c);
   document.documentElement.style.setProperty('--ink-gold-strong',pal.strong);
+  document.documentElement.style.setProperty('--ink-surface',`color-mix(in srgb,${pal.c} 9%,#faf8f3)`);
+  document.documentElement.style.setProperty('--ink-raised',`color-mix(in srgb,${pal.c} 7%,#ffffff)`);
+  document.documentElement.style.setProperty('--ink-line',`color-mix(in srgb,${pal.c} 35%,#e6ded0)`);
   markProgressSeen(curW);
  }else{
   document.documentElement.style.background=ink?'#ffffff':'#fbf9f4';
   document.documentElement.style.setProperty('--ink-gold','#a17c3c');
   document.documentElement.style.setProperty('--ink-gold-strong','#7c5c28');
+  document.documentElement.style.setProperty('--ink-surface','#faf8f3');
+  document.documentElement.style.setProperty('--ink-raised','#ffffff');
+  document.documentElement.style.setProperty('--ink-line','#e6ded0');
  }
  window.scrollTo(0,0);
  let html='';
