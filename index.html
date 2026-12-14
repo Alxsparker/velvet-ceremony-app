@@ -883,7 +883,7 @@ function viewModal(){
   <div class="field"><label>Lieu</label><input id="mPlace" placeholder="Ex. Mas des Cigales"></div>
   <div class="row" style="margin-top:10px"><button class="btn primary" onclick="createWedding()">Créer le mariage</button><button class="btn ghost" onclick="closeModal()">Annuler</button></div>
  </div></div>`;
- if(m.type==='newPerson')return `<div class="overlay" onclick="if(event.target===this)closeModal()"><div class="modal"><h3>${m.role==='marie'?'Ajouter un marié':'Ajouter un intervenant'}</h3>
+ if(m.type==='newPerson')return `<div class="overlay" onclick="if(event.target===this)closeModal()"><div class="modal"><h3>${m.role==='marie'?'Ajouter un(e) marié(e)':'Ajouter un(e) intervenant(e)'}</h3>
   <div class="field"><label>Prénom</label><input id="pName"></div>
   ${m.role==='intervenant'?'<div class="field"><label>Lien avec les mariés</label><input id="pRelation" placeholder="Ex. Témoin, sœur, ami…"></div>':''}
   <div class="field"><label>Téléphone (facultatif)</label><input id="pPhone" type="tel" placeholder="Ex. 06 12 34 56 78"></div>
