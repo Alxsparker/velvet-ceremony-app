@@ -536,16 +536,38 @@ async function deleteWedding(id){
  db.weddings=db.weddings.filter(x=>x.id!==id);render();
 }
 
+function themeOrder(){
+ const seen=[];
+ db.bank.forEach(q=>{if(!seen.includes(q.theme))seen.push(q.theme)});
+ Object.keys(THEMES).forEach(k=>{if(!seen.includes(k))seen.push(k)});
+ return seen;
+}
+let draggedThemeKey=null;
+function dragThemeStart(k){draggedThemeKey=k}
+async function dropTheme(targetK){
+ if(!draggedThemeKey||draggedThemeKey===targetK)return;
+ const order=themeOrder();
+ const fromIdx=order.indexOf(draggedThemeKey);
+ const toIdx=order.indexOf(targetK);
+ if(fromIdx<0||toIdx<0)return;
+ const[moved]=order.splice(fromIdx,1);
+ order.splice(toIdx,0,moved);
+ const newBank=[];
+ order.forEach(k=>newBank.push(...db.bank.filter(q=>q.theme===k)));
+ db.bank=newBank;
+ draggedThemeKey=null;render();
+ await Promise.all(db.bank.map((q,idx)=>sb.from('velvet_bank').update({sort_order:idx}).eq('qi',q.i)));
+}
 function viewAdminBank(){
  const grouped={};
  db.bank.forEach(q=>{(grouped[q.theme]=grouped[q.theme]||[]).push(q)});
  return shellStart('b')+`
   <div class="admin-header"><div class="eyebrow">Vos questions</div><h1>Banque de questions</h1>
-  <p>Ce sont toutes les questions que vous posez depuis toujours aux mariés. Rien n’est supprimé : désactivez celles que vous ne voulez plus poser, ou modifiez leur formulation — le changement s’applique à tous les mariages.</p></div>
-  ${Object.keys(THEMES).map(k=>{
+  <p>Ce sont toutes les questions que vous posez depuis toujours aux mariés. Rien n’est supprimé : désactivez celles que vous ne voulez plus poser, ou modifiez leur formulation — le changement s’applique à tous les mariages. Vous pouvez aussi glisser une catégorie entière pour en changer l’ordre.</p></div>
+  ${themeOrder().map(k=>{
     const items=grouped[k]||[];
     const activeCount=items.filter(q=>q.active).length;
-    return `<div class="bank-theme"><div class="head"><h4>${THEMES[k].label}</h4><span class="row" style="gap:12px"><span class="muted" style="font-size:12px">${activeCount}/${items.length} actives</span><button class="btn ghost small" onclick="openModal('newQuestion','${k}')">+ Ajouter</button></span></div>
+    return `<div class="bank-theme" ondragover="event.preventDefault()" ondrop="dropTheme('${k}')"><div class="head"><span class="drag-handle-rect" draggable="true" ondragstart="dragThemeStart('${k}')" title="Glisser pour réordonner la catégorie" style="margin-right:8px">⠿</span><h4 style="display:inline">${THEMES[k].label}</h4><span class="row" style="gap:12px"><span class="muted" style="font-size:12px">${activeCount}/${items.length} actives</span><button class="btn ghost small" onclick="openModal('newQuestion','${k}')">+ Ajouter</button></span></div>
     ${items.map(q=>`<div class="bank-item ${q.active?'':'inactive'}" draggable="true" ondragstart="dragBankStart(${q.i})" ondragover="event.preventDefault()" ondrop="dropBankQuestion(${q.i},'${k}')">
       <span class="drag-handle-rect" title="Glisser pour réordonner">⠿</span>
       <div class="switch ${q.active?'on':''}" onclick="toggleBank(${q.i})"><i></i></div>
