@@ -309,7 +309,7 @@ function rowToWedding(r){
   constellationSent:r.constellation_sent,constellationSentAt:r.constellation_sent_at,people:[],trame:[]}
 }
 function rowToPerson(r){
- return {id:r.id,weddingId:r.wedding_id,name:r.name,role:r.role,code:r.code,phone:r.phone,email:r.email,
+ return {id:r.id,weddingId:r.wedding_id,name:r.name,role:r.role,code:r.code,phone:r.phone,email:r.email,gender:r.gender||null,
   relation:r.relation,speech:r.speech,vows:r.vows,answers:r.answers||{},skipped:(r.skipped_question_ids||[]),sortOrder:r.sort_order,seenPct:r.seen_pct||0}
 }
 function rowToTrame(r){
@@ -658,11 +658,12 @@ async function deletePerson(id){
 async function savePerson(id){
  const p=wedding().people.find(x=>x.id===id);if(!p)return;
  p.name=$('#epName').value.trim()||p.name;
+ if(p.role==='marie')p.gender=$('#epGender').value||null;
  if(p.role==='intervenant')p.relation=$('#epRelation').value.trim();
  p.phone=$('#epPhone').value.trim();
  p.email=$('#epEmail').value.trim();
  st.modal=null;render();
- await sb.from('velvet_people').update({name:p.name,relation:p.relation||null,phone:p.phone||null,email:p.email||null}).eq('id',id);
+ await sb.from('velvet_people').update({name:p.name,gender:p.gender||null,relation:p.relation||null,phone:p.phone||null,email:p.email||null}).eq('id',id);
 }
 let draggedPersonId=null;
 function dragPersonStart(id){draggedPersonId=id}
@@ -885,6 +886,7 @@ function viewModal(){
  </div></div>`;
  if(m.type==='newPerson')return `<div class="overlay" onclick="if(event.target===this)closeModal()"><div class="modal"><h3>${m.role==='marie'?'Ajouter un(e) marié(e)':'Ajouter un(e) intervenant(e)'}</h3>
   <div class="field"><label>Prénom</label><input id="pName"></div>
+  ${m.role==='marie'?'<div class="field"><label>Elle ou lui ?</label><select id="pGender"><option value="">Non précisé</option><option value="f">Elle</option><option value="m">Lui</option></select></div>':''}
   ${m.role==='intervenant'?'<div class="field"><label>Lien avec les mariés</label><input id="pRelation" placeholder="Ex. Témoin, sœur, ami…"></div>':''}
   <div class="field"><label>Téléphone (facultatif)</label><input id="pPhone" type="tel" placeholder="Ex. 06 12 34 56 78"></div>
   <div class="field"><label>Email (facultatif)</label><input id="pEmail" type="email" placeholder="Ex. prenom@email.com"></div>
@@ -892,6 +894,7 @@ function viewModal(){
  </div></div>`;
  if(m.type==='editPerson'){const p=wedding().people.find(x=>x.id===m.role);if(!p)return'';return `<div class="overlay" onclick="if(event.target===this)closeModal()"><div class="modal"><h3>Modifier la fiche</h3>
   <div class="field"><label>Prénom</label><input id="epName" value="${esc(p.name)}"></div>
+  ${p.role==='marie'?`<div class="field"><label>Elle ou lui ?</label><select id="epGender"><option value="" ${!p.gender?'selected':''}>Non précisé</option><option value="f" ${p.gender==='f'?'selected':''}>Elle</option><option value="m" ${p.gender==='m'?'selected':''}>Lui</option></select></div>`:''}
   ${p.role==='intervenant'?`<div class="field"><label>Lien avec les mariés</label><input id="epRelation" value="${esc(p.relation||'')}"></div>`:''}
   <div class="field"><label>Téléphone (facultatif)</label><input id="epPhone" type="tel" value="${esc(p.phone||'')}"></div>
   <div class="field"><label>Email (facultatif)</label><input id="epEmail" type="email" value="${esc(p.email||'')}"></div>
@@ -991,9 +994,10 @@ async function createWedding(){
 async function createPerson(role){
  const name=$('#pName').value.trim();if(!name)return alert('Le prénom est nécessaire.');
  const p={id:crypto.randomUUID(),name,role,code:code(),answers:{},skipped:[],phone:$('#pPhone').value.trim(),email:$('#pEmail').value.trim()};
+ if(role==='marie')p.gender=$('#pGender').value||null;
  if(role==='intervenant'){p.relation=$('#pRelation').value.trim();p.speech=''}
  const w=wedding();w.people.push(p);st.modal=null;render();
- await sb.from('velvet_people').insert({id:p.id,wedding_id:w.id,name:p.name,role,code:p.code,phone:p.phone||null,email:p.email||null,relation:p.relation||null});
+ await sb.from('velvet_people').insert({id:p.id,wedding_id:w.id,name:p.name,role,code:p.code,phone:p.phone||null,email:p.email||null,relation:p.relation||null,gender:p.gender||null});
 }
 async function createTrame(){
  const w=wedding();
