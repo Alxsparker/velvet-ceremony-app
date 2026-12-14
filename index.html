@@ -90,11 +90,11 @@ textarea{resize:vertical}
 .header-row{align-items:flex-end}
 .admin-header h1{font-size:clamp(32px,4vw,48px);font-weight:500;letter-spacing:-.02em}
 .admin-header p{color:var(--muted);margin-top:8px;max-width:560px;line-height:1.55}
-.wedding-row{display:grid;grid-template-columns:1.4fr 1fr auto;gap:18px;align-items:center;padding:20px 22px;border:1px solid var(--line);border-radius:var(--r-m);background:var(--surface);margin-top:12px;transition:border-color .2s}
+.wedding-row{display:grid;grid-template-columns:1.4fr minmax(0,1fr) auto;gap:18px;align-items:center;padding:20px 22px;border:1px solid var(--line);border-radius:var(--r-m);background:var(--surface);margin-top:12px;transition:border-color .2s}
 .wedding-row:hover{border-color:var(--gold)}
 .wedding-row h3{font-size:20px;font-weight:500}
 .wedding-row .meta{color:var(--muted);font-size:13px;margin-top:4px}
-.mini-bars{display:flex;gap:14px}
+.mini-bars{display:flex;flex-wrap:wrap;gap:14px;row-gap:8px}
 .dates-row{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin:22px 0 -6px}
 .date-pill{border:1px solid var(--line);border-radius:var(--r-s);padding:8px 14px;font-size:12.5px;display:flex;flex-direction:column;gap:2px;background:var(--surface)}
 .date-pill .lbl{color:var(--muted);font-size:10.5px;text-transform:uppercase;letter-spacing:.05em}
@@ -210,8 +210,9 @@ textarea{resize:vertical}
 
 @media(max-width:880px){
  .admin-shell{grid-template-columns:1fr}
- .rail{position:relative;height:auto;flex-direction:row;align-items:center;padding:16px 18px}
- .rail nav{margin-top:0;flex-direction:row}
+ .rail{position:relative;height:auto;flex-direction:row;align-items:center;padding:16px 18px;flex-wrap:wrap;row-gap:10px}
+ .rail nav{margin-top:0;flex-direction:row;flex-wrap:wrap}
+ .rail nav a{flex-shrink:0}
  .rail .foot{display:none}
  .admin-main{padding:28px 20px}
  .grid2{grid-template-columns:1fr}
@@ -414,6 +415,7 @@ function render(){
  else if(st.view==='vows')html=viewVows();
  else if(st.view==='guest-constellation')html=viewGuestConstellation();
  app().innerHTML=html+(st.modal?viewModal():'');
+ if(st.view==='admin-bank')document.querySelectorAll('[data-autogrow]').forEach(autoGrow);
  if(st.view==='question')drawVeil();
  if((st.adminTab==='constellation'&&st.view==='admin-wedding')||st.view==='guest-constellation')drawConstellation();
 }
@@ -501,7 +503,7 @@ function viewAdminBank(){
     return `<div class="bank-theme"><div class="head"><h4>${THEMES[k].label}</h4><span class="row" style="gap:12px"><span class="muted" style="font-size:12px">${activeCount}/${items.length} actives</span><button class="btn ghost small" onclick="openModal('newQuestion','${k}')">+ Ajouter</button></span></div>
     ${items.map(q=>`<div class="bank-item ${q.active?'':'inactive'}">
       <div class="switch ${q.active?'on':''}" onclick="toggleBank(${q.i})"><i></i></div>
-      <textarea rows="1" oninput="autoGrow(this)" onchange="editBank(${q.i},this.value)">${esc(q.text)}</textarea>
+      <textarea rows="1" oninput="autoGrow(this)" onchange="editBank(${q.i},this.value)" data-autogrow="1">${esc(q.text)}</textarea>
       <button class="btn ghost small danger" style="padding:4px 9px" title="Supprimer définitivement" onclick="deleteBankQuestion(${q.i})">✕</button>
     </div>`).join('')}
     </div>`
