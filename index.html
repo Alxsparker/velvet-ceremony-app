@@ -503,7 +503,8 @@ function viewAdminWeddings(){
   ${db.weddings.map(w=>{
     const maries=w.people.filter(p=>p.role==='marie');
     const interv=w.people.filter(p=>p.role==='intervenant');
-    return `<div class="wedding-row" onclick="st.weddingId='${w.id}';st.view='admin-wedding';st.adminTab='people';render()">
+    const pal=PALETTES[w.themeColor]||PALETTES.gold;
+    return `<div class="wedding-row" style="background:color-mix(in srgb,${pal.c} 16%,var(--surface));border-color:color-mix(in srgb,${pal.c} 45%,var(--line))" onclick="st.weddingId='${w.id}';st.view='admin-wedding';st.adminTab='people';render()">
      <div><h3>${esc(w.names)}</h3><div class="meta">${new Date(w.date+'T12:00').toLocaleDateString('fr-FR',{day:'numeric',month:'long',year:'numeric'})} · ${esc(w.place)}</div></div>
      <div class="mini-bars">
       ${maries.map(p=>{const cur=pct(p);const isNew=cur>(p.seenPct||0);const badge=!isNew?'':(cur>=100?'<span class="badge-new">🎉 Terminé</span>':'<span class="badge-new">● Nouveau</span>');
