@@ -170,9 +170,6 @@ textarea{resize:vertical}
 .export-row .note{flex:1 1 140px;min-width:0}
 .export-row .t{font-family:var(--f-mono);color:var(--vel-gold)}
 .dictate-box{border:1px dashed var(--line);border-radius:var(--r-m);padding:18px;margin-top:14px;font-size:13px;color:var(--muted)}
-.mic{width:40px;height:40px;border-radius:50%;border:1px solid var(--gold);background:transparent;display:flex;align-items:center;justify-content:center;flex:none}
-.mic.live{background:var(--danger);border-color:var(--danger);animation:pulse 1.4s ease-in-out infinite}
-@keyframes pulse{50%{box-shadow:0 0 0 10px #b2504a22}}
 
 /* ---------- Guest (vellum world) ---------- */
 .guest-shell{min-height:100vh;display:flex;flex-direction:column;position:relative;overflow:hidden}
@@ -234,14 +231,12 @@ textarea{resize:vertical}
 <div id="app"></div>
 
 <script>
-const QUESTIONS=["Comment vous êtes-vous rencontrés ? Qui vous a présentés l’un à l’autre ?","Quel est le souvenir le plus marquant de votre rencontre ?","Quelle a été la première personne au courant pour votre couple ? N’hésitez pas à détailler...","Depuis combien de temps êtes-vous ensemble ? Précisez la date (l’année ou pas 😉) !","Souhaitez-vous que ce soit mentionné durant la cérémonie ?","Quel est votre métier ? Quel est le métier de vos rêves ?","Avez-vous des passions ? (communes ou pas)","Quels sont vos origines ? Avez-vous une religion différente de celle de votre moitié ?","Où habitez-vous, dans quelle région ? Êtes-vous originaire de cette région ?","Avez-vous des frères et (ou) sœurs ? Vous pouvez développer et me raconter...","Avez-vous des enfants ? Prénom, âge...","Avez-vous des animaux de compagnie ?","Souhaitez-vous m’informer de quelque chose en particulier pour m’aider dans la rédaction de votre cérémonie ?","Que souhaitez-vous dire sur votre relation, y a-t-il quelque chose qui ne doit pas être divulgué ?","Souhaitez-vous que l’on glisse un petit mot pour les personnes qui ne sont plus là ? Si oui, quel était votre lien ?","Qui souhaiteriez-vous voir intervenir durant la cérémonie (pour un discours, un petit mot, un poème...) ? Coordonnées et lien avec vous.","Souhaitez-vous un rituel ?","Pourquoi une cérémonie laïque ? Et qu’attendez-vous de l’atmosphère de la cérémonie le jour J ?","Définissez-moi votre moitié, son tempérament... Et toutes informations essentielles.","Quelle est votre plus grande qualité ? Quel est votre plus gros défaut ? (Il peut ne pas y avoir de défauts 😇 !!!)","Qu’attendez-vous de la vie ?","Quelles sont vos points communs ou vos différences qui, du coup, vous rapprochent ou vous complètent ?","Quelle est pour vous la chose la plus importante dans votre vie de couple ?","Quels sont vos projets communs ?","Quel est votre plus beau souvenir en commun ?","Quel est votre plus grand rêve ?","Où vous voyez-vous dans 5 ou 10 ans ?","Quelles seraient vos vacances idéales ? Où souhaiteriez-vous partir ?","Quel est votre style musical ? Avez-vous une chanson préférée ? Un chanteur, une chanteuse ?","Quel est votre film préféré ?","Quel est votre péché mignon ?","Si tu étais un animal ? Tu serais... Parce que...","Si tu étais une fleur ? Tu serais... Parce que...","Si tu étais un pays ? Tu serais... Parce que...","Si tu étais une saison ? Tu serais... Parce que...","Si tu étais un film ? Tu serais... Parce que...","Si tu étais une chanson ? Tu serais... Parce que...","Si tu étais un jour de la semaine ? Tu serais... Parce que...","Si tu étais un moment de la journée ? Tu serais... Parce que...","Si tu étais une couleur ? Tu serais... Parce que...","Si tu étais un personnage ? Un héros ? Tu serais... Parce que...","Si tu étais une émotion ? Tu serais... Parce que...","Si tu étais une devise ? Tu serais... Parce que...","Si tu étais un sport ? Tu serais... Parce que...","Si tu étais un vêtement ? Tu serais... Parce que...","Si tu étais un objet ? Tu serais... Parce que...","Si tu étais un dessert ? Tu serais... Parce que...","Si tu étais une boisson chaude ou froide ? Tu serais... Parce que..."];
-
 const THEMES={
- rencontre:{label:'Votre rencontre',short:'Rencontre',range:[0,4]},
- profil:{label:'Vous & votre monde',short:'Profil',range:[5,11]},
- confidences:{label:'Pour la préparation de la cérémonie',short:'Préparation',range:[12,18]},
- couple:{label:'Votre couple',short:'Couple',range:[19,30]},
- portrait:{label:'Portrait chinois',short:'Portrait',range:[31,47]}
+ rencontre:{label:'Votre rencontre',short:'Rencontre'},
+ profil:{label:'Vous & votre monde',short:'Profil'},
+ confidences:{label:'Pour la préparation de la cérémonie',short:'Préparation'},
+ couple:{label:'Votre couple',short:'Couple'},
+ portrait:{label:'Portrait chinois',short:'Portrait'}
 };
 const DEFAULT_ANSWERS_REMINDER='Coucou {prenom} ! La date limite approche : il vous reste {jours} jour(s) pour compléter votre questionnaire. Prenez un instant, ça compte beaucoup pour moi 💛';
 const DEFAULT_SPEECH_REMINDER='Attention cher(e) {prenom}, la deadline approche : il ne vous reste que {jours} jour(s) pour m’envoyer votre texte !';
@@ -253,56 +248,14 @@ const PALETTES={
  lavande:{label:'Lavande',c:'#8a7bab',strong:'#665a82'},
  eucalyptus:{label:'Vert eucalyptus',c:'#8fab92',strong:'#6b8a70'}
 };
-function themeOf(i){for(const k in THEMES){const[a,b]=THEMES[k].range;if(i>=a&&i<=b)return k}return 'profil'}
 
 const STOPWORDS=new Set("le la les un une des de du et à au aux en que qui ce cet cette ces est été être avoir a avez avons ont vous votre vos nous notre nos je j tu il elle ils elles on se sa son ses leur leurs pour par sur dans avec sans plus moins très bien comme si ne pas mais ou où quand quel quelle quels quelles quoi dont y c d l n s t qu fait faire autre tout toute tous toutes deux premier première premiers premières votre vos assez alors donc car aussi entre chez depuis pendant".split(' '));
 
-function uid(p){return p+Math.random().toString(36).slice(2,9)}
 function esc(s){return String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]))}
 function fmtDate(d){return d?new Date(d+'T12:00').toLocaleDateString('fr-FR',{day:'numeric',month:'long',year:'numeric'}):'Non définie'}
 function code(){const c='ABCDEFGHJKLMNPQRSTUVWXYZ23456789';return Array.from({length:6},()=>c[Math.floor(Math.random()*c.length)]).join('')}
 
-function seed(){
- const bank=QUESTIONS.map((text,i)=>({i,text,active:true,theme:themeOf(i)}));
- return {
-  bank,
-  weddings:[
-   {id:'w1',names:'Julie & Thomas',date:'2027-06-14',place:'Domaine des Étoiles, Ansouis',answersDeadline:'2027-05-15',speechDeadline:'2027-06-01',remindersOn:true,
-    people:[
-     {id:'p1',name:'Julie',role:'marie',code:'JULIE7',phone:'06 12 34 56 78',email:'julie@email.com',answers:{0:'On s’est croisés à un mariage d’amis communs, à Aix. Thomas a renversé son verre sur mes chaussures et a passé la soirée à s’excuser.',3:'14 septembre 2019',1:'Notre road-trip raté en Écosse où on a dormi dans la voiture sous la pluie, en riant aux larmes.',18:'Son calme. Il n’a jamais l’air pressé, même quand tout part en vrille autour de lui.',25:'Une maison avec un grand jardin, du bruit d’enfants et toujours de la musique.',34:'Une saison — l’automne, pour la lumière et les débuts qui recommencent.'},skipped:[13]},
-     {id:'p2',name:'Thomas',role:'marie',code:'THOMAS4',phone:'06 98 76 54 32',answers:{0:'Un mariage à Aix, en septembre. J’ai fait tomber mon verre sur ses chaussures, la honte absolue.',18:'Son rire, franchement. Il traverse toute la pièce.',22:'Qu’on reste des alliés, même dans les mauvais jours.',34:'Une saison — l’été, sans hésiter.',45:'Un objet — une boussole. Elle a toujours su où on allait, même quand je doutais.'},skipped:[]}
-    ,
-     {id:'p3',name:'Marc',role:'intervenant',relation:'Père de Julie',code:'MARC82',phone:'06 11 22 33 44',email:'marc.papa@email.com',speech:'Julie a toujours eu ce truc de foncer sans regarder derrière elle. Le jour où elle nous a annoncé Thomas, elle avait cette même énergie que le jour où elle a appris à faire du vélo : "de toute façon ça va marcher, je le sens."'}
-    ],
-    trame:[
-     {id:uid('t'),time:'15:00',dur:30,label:'Accueil des invités',cat:'accueil',note:'Musique d’ambiance, placement libre'},
-     {id:uid('t'),time:'15:30',dur:5,label:'Entrée des mariés',cat:'ceremonie',note:'Cortège — musique : à confirmer'},
-     {id:uid('t'),time:'15:35',dur:15,label:'Ouverture par Sève',cat:'ceremonie'},
-     {id:uid('t'),time:'15:50',dur:8,label:'Discours — Marc, père de Julie',cat:'discours',person:'Marc'},
-     {id:uid('t'),time:'15:58',dur:15,label:'Échange des vœux',cat:'ceremonie'},
-     {id:uid('t'),time:'16:13',dur:10,label:'Rituel du sable des couleurs',cat:'ceremonie',note:'Prévoir 2 carafes + vase — apporté par la famille'},
-     {id:uid('t'),time:'16:23',dur:7,label:'Signature & vin d’honneur',cat:'sortie'}
-    ],
-    notes:'Insister sur la légèreté — le couple ne veut rien de solennel. Garder le rituel du sable court, Julie est émotive.',
-    constellationSent:false, constellationSentAt:null
-   },
-   {id:'w2',names:'Camille & Antoine',date:'2027-09-05',place:'La Bastide des Vignes, Uzès',answersDeadline:'',speechDeadline:'',remindersOn:true,
-    people:[
-     {id:'p4',name:'Camille',role:'marie',code:'CAMIL9',answers:{0:'Sur une appli, il m’a écrit une punchline sur mon chien en photo de profil.'},skipped:[]},
-     {id:'p5',name:'Antoine',role:'marie',code:'ANTOI3',answers:{},skipped:[]},
-     {id:'p6',name:'Lina',role:'intervenant',relation:'Témoin de Camille',code:'LINA55',speech:''}
-    ],
-    trame:[{id:uid('t'),time:'16:00',dur:20,label:'Accueil des invités',cat:'accueil'}],
-    notes:'', constellationSent:false, constellationSentAt:null
-   }
-  ]
- };
-}
-
-const KEY='velvet_ceremony_proposal_v7';
 let db={bank:[],weddings:[]};
-function save(){localStorage.setItem(KEY,JSON.stringify(db))}
-function resetDemo(){db=seed();save();st.weddingId='w1';st.view='admin-weddings';render()}
 
 function rowToWedding(r){
  return {id:r.id,names:r.names,date:r.date,place:r.place,answersDeadline:r.answers_deadline,speechDeadline:r.speech_deadline,
@@ -496,7 +449,7 @@ function shellStart(activeNav,subNav){
     <a class="${activeNav==='b'?'active':''}" onclick="st.view='admin-bank';render()">Banque de questions</a>
     ${activeNav==='b'&&subNav?subNav:''}
    </nav>
-   <div class="foot">${st.session?esc(st.session.user.email):'Mon espace privé.'}<br>Officiante de cérémonies laïques.<br><button class="btn ghost small" style="margin-top:10px;padding-left:0" onclick="resetDemo()">↺ Réinitialiser la démo</button><br><button class="btn ghost small" style="margin-top:4px;padding-left:0" onclick="openModal('setPassword')">Définir un mot de passe</button><br><button class="btn ghost small" style="margin-top:4px;padding-left:0" onclick="signOutSeve()">Se déconnecter</button></div>
+   <div class="foot">${st.session?esc(st.session.user.email):'Mon espace privé.'}<br>Officiante de cérémonies laïques.<br><button class="btn ghost small" style="margin-top:10px;padding-left:0" onclick="openModal('setPassword')">Définir un mot de passe</button><br><button class="btn ghost small" style="margin-top:4px;padding-left:0" onclick="signOutSeve()">Se déconnecter</button></div>
   </aside>
   <main class="admin-main">`
 }
@@ -817,68 +770,18 @@ function drawConstellation(){
 
 function tabPrep(w){
  return `<div class="card">
-  <div class="row between"><h3 style="font-size:17px;font-weight:600">Préambule d’ouverture</h3><span class="tag info">✦ IA</span></div>
-  <p class="muted" style="font-size:13px;margin-top:4px">Un premier jet de vos mots d’accueil, généré à partir de ce que ${esc(w.names)} ont raconté. À relire et ajuster avant de vous en servir — jamais utilisé tel quel sans votre validation.</p>
-  <textarea id="preambuleBox" style="min-height:180px;margin-top:14px" lang="fr" spellcheck="true" oninput="savePreambule(this.value)" placeholder="Cliquez sur « Générer » pour un premier jet, ou écrivez directement ici…">${esc(w.preambule||'')}</textarea>
-  <div class="row between" style="margin-top:10px">
-   <button class="btn primary small" id="genPreambuleBtn" onclick="generatePreambule()">✦ Générer avec l’IA</button>
-   <span class="muted" id="preambuleStatus" style="font-size:12px"></span>
-  </div>
+  <h3 style="font-size:17px;font-weight:600">Préambule d’ouverture</h3>
+  <p class="muted" style="font-size:13px;margin-top:4px">Les mots d’accueil que vous prononcerez pour ${esc(w.names)}. Sauvegarde automatique.</p>
+  <textarea id="preambuleBox" style="min-height:180px;margin-top:14px" lang="fr" spellcheck="true" oninput="savePreambule(this.value)" placeholder="Écrivez vos mots d’accueil…">${esc(w.preambule||'')}</textarea>
  </div>
  <div class="card" style="margin-top:16px">
   <h3 style="font-size:17px;font-weight:600">Vos notes de cérémonie</h3>
   <p class="muted" style="font-size:13px;margin-top:4px">Le texte que vous préparez pour ce mariage. Sauvegarde automatique.</p>
-  <textarea style="min-height:220px;margin-top:14px" lang="fr" spellcheck="true" oninput="saveNotes(this.value)" placeholder="Écrivez ou dictez vos notes…">${esc(w.notes||'')}</textarea>
-  <div class="row" style="margin-top:14px">
-   <button class="mic" id="micBtn" onclick="toggleDictation()">🎙</button>
-   <span class="muted" style="font-size:12.5px" id="micLabel">Dicter au micro</span>
-  </div>
-  <div class="dictate-box">La dictée utilise la reconnaissance vocale de votre navigateur. Selon l’appareil, elle peut être indisponible dans cet aperçu — elle fonctionnera normalement une fois l’application installée.</div>
+  <textarea style="min-height:220px;margin-top:14px" lang="fr" spellcheck="true" oninput="saveNotes(this.value)" placeholder="Écrivez vos notes…">${esc(w.notes||'')}</textarea>
  </div>`
 }
 function saveNotes(v){const w=wedding();w.notes=v;clearTimeout(window._nt);window._nt=setTimeout(async()=>{await sb.from('velvet_weddings').update({notes:v}).eq('id',w.id)},400)}
-function savePreambule(v){const w=wedding();w.preambule=v;clearTimeout(window._pt);window._pt=setTimeout(async()=>{await sb.from('velvet_weddings').update({preambule:v}).eq('id',w.id)},400)}
-async function generatePreambule(){
- const w=wedding();
- const btn=$('#genPreambuleBtn'),status=$('#preambuleStatus'),box=$('#preambuleBox');
- const sample=(typeof claude!=='undefined'&&claude.use)?await claude.use('sample').catch(()=>null):null;
- if(!sample){status.textContent="Fonction IA indisponible dans cet aperçu.";return}
- const maries=w.people.filter(p=>p.role==='marie');
- const snippets=[];
- maries.forEach(p=>{
-  activeBank().forEach(q=>{
-   if((q.theme==='rencontre'||q.theme==='couple')&&(p.answers||{})[q.i]){
-    snippets.push(`${p.name} — ${q.text} → ${p.answers[q.i]}`)
-   }
-  })
- });
- const prompt=`Tu écris pour Sève, officiante de cérémonie laïque de mariage. Rédige le préambule d'ouverture qu'elle prononcera à voix haute devant les invités pour le mariage de ${w.names}, le ${fmtDate(w.date)} à ${w.place}.
-Style : chaleureux, personnel, élégant, jamais ampoulé ni cliché. Elle s'adresse directement aux mariés et aux invités, à la première personne. Longueur : 150 à 250 mots. Pas de didascalies, pas de crochets, juste le texte à dire.
-Voici des éléments réels racontés par les mariés à utiliser pour personnaliser le texte (n'invente rien d'autre) :
-${snippets.slice(0,8).join('\n')||'(Peu de réponses collectées pour l’instant — reste plus général mais toujours chaleureux.)'}`;
- btn.disabled=true;status.textContent='Génération en cours…';
- try{
-  const res=await sample(prompt,{onText:({text})=>{box.value=text;savePreambule(text)}});
-  box.value=res.text;savePreambule(res.text);
-  status.textContent='Généré — relisez avant de vous en servir.';
- }catch(e){
-  status.textContent=e?.code==='not_granted'?'Autorisation refusée.':'Une erreur est survenue, réessayez.';
- }
- btn.disabled=false;
-}
-let recog=null,recogOn=false;
-function toggleDictation(){
- const btn=$('#micBtn'),lbl=$('#micLabel');
- if(recogOn){recogOn=false;btn.classList.remove('live');lbl.textContent='Dicter au micro';try{recog&&recog.stop()}catch(e){}return}
- const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
- if(!SR){lbl.textContent='Micro non disponible dans cet aperçu';return}
- try{
-  recog=new SR();recog.lang='fr-FR';recog.continuous=true;recog.interimResults=false;
-  recog.onresult=(e)=>{const ta=document.querySelector('.card textarea');let t='';for(let i=e.resultIndex;i<e.results.length;i++)t+=e.results[i][0].transcript+' ';ta.value=(ta.value+' '+t).trim();saveNotes(ta.value)};
-  recog.onerror=()=>{lbl.textContent='Micro indisponible ici';btn.classList.remove('live');recogOn=false};
-  recog.onend=()=>{if(recogOn){lbl.textContent='Micro indisponible ici';btn.classList.remove('live');recogOn=false}};
-  recog.start();recogOn=true;btn.classList.add('live');lbl.textContent='Écoute en cours…';
- }catch(e){lbl.textContent='Micro non disponible dans cet aperçu'}
+function savePreambule(v){const w=wedding();w.preambule=v;clearTimeout(window._pt);window._pt=setTimeout(async()=>{await sb.from('velvet_weddings').update({preambule:v}).eq('id',w.id)},400)
 }
 
 function tabTrame(w){
