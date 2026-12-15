@@ -583,14 +583,16 @@ let draggedBankI=null;
 function dragBankStart(i){draggedBankI=i}
 async function dropBankQuestion(targetI,theme){
  if(draggedBankI===null||draggedBankI===targetI)return;
+ const order=themeOrder();
  const items=db.bank.filter(q=>q.theme===theme);
- const others=db.bank.filter(q=>q.theme!==theme);
  const fromIdx=items.findIndex(q=>q.i===draggedBankI);
  const toIdx=items.findIndex(q=>q.i===targetI);
  if(fromIdx<0||toIdx<0)return;
  const[moved]=items.splice(fromIdx,1);
  items.splice(toIdx,0,moved);
- db.bank=[...others,...items];
+ const newBank=[];
+ order.forEach(k=>newBank.push(...(k===theme?items:db.bank.filter(q=>q.theme===k))));
+ db.bank=newBank;
  draggedBankI=null;render();
  await Promise.all(items.map((q,idx)=>sb.from('velvet_bank').update({sort_order:idx}).eq('qi',q.i)));
 }
