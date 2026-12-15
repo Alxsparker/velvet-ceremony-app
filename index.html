@@ -88,6 +88,7 @@ textarea{resize:vertical}
 .rail nav a{display:flex;align-items:center;gap:10px;padding:10px 12px;border-radius:10px;font-size:14px;font-weight:500;color:var(--muted);cursor:pointer;transition:background .2s,color .2s}
 .rail nav a:hover{color:var(--text)}
 .rail nav a.active{background:var(--raised);color:var(--gold-strong)}
+.rail nav a.sub{margin-left:16px;padding:7px 12px;font-size:12.5px;font-weight:400;border-left:2px solid var(--line)}
 .rail .foot{margin-top:auto;font-size:12px;color:var(--muted);line-height:1.5}
 .admin-main{padding:52px 60px 90px;max-width:1180px}
 .header-row{align-items:flex-end}
@@ -486,13 +487,14 @@ function viewAdminLogin(){
 }
 
 /* ---------------- ADMIN SHELL ---------------- */
-function shellStart(activeNav){
+function shellStart(activeNav,subNav){
  return `<div class="admin-shell view-enter">
   <aside class="rail">
    <div class="mark"><svg width="22" height="22" viewBox="0 0 24 24" fill="none"><path d="M12 2C12.45 7.2 13.3 9.55 19 10C13.3 10.45 12.45 12.8 12 18C11.55 12.8 10.7 10.45 5 10C10.7 9.55 11.55 7.2 12 2Z" fill="var(--gold)"/></svg>Velvet Ceremony</div>
    <nav>
     <a class="${activeNav==='w'?'active':''}" onclick="st.view='admin-weddings';render()">Mariages</a>
     <a class="${activeNav==='b'?'active':''}" onclick="st.view='admin-bank';render()">Banque de questions</a>
+    ${activeNav==='b'&&subNav?subNav:''}
    </nav>
    <div class="foot">${st.session?esc(st.session.user.email):'Mon espace privé.'}<br>Officiante de cérémonies laïques.<br><button class="btn ghost small" style="margin-top:10px;padding-left:0" onclick="resetDemo()">↺ Réinitialiser la démo</button><br><button class="btn ghost small" style="margin-top:4px;padding-left:0" onclick="openModal('setPassword')">Définir un mot de passe</button><br><button class="btn ghost small" style="margin-top:4px;padding-left:0" onclick="signOutSeve()">Se déconnecter</button></div>
   </aside>
@@ -562,15 +564,10 @@ function scrollToTheme(k){document.getElementById('theme-'+k)?.scrollIntoView({b
 function viewAdminBank(){
  const grouped={};
  db.bank.forEach(q=>{(grouped[q.theme]=grouped[q.theme]||[]).push(q)});
- return shellStart('b')+`
+ const subNav=themeOrder().map(k=>`<a class="sub" draggable="true" ondragstart="dragThemeStart('${k}')" ondragover="event.preventDefault()" ondrop="dropTheme('${k}')" onclick="scrollToTheme('${k}')">${THEMES[k].label}</a>`).join('');
+ return shellStart('b',subNav)+`
   <div class="admin-header"><div class="eyebrow">Vos questions</div><h1>Banque de questions</h1>
-  <p>Ce sont toutes les questions que vous posez depuis toujours aux mariés. Rien n’est supprimé : désactivez celles que vous ne voulez plus poser, ou modifiez leur formulation — le changement s’applique à tous les mariages.</p></div>
-  <div class="card" style="margin-bottom:24px">
-   <div class="muted" style="font-size:12.5px;margin-bottom:12px">Glissez les vignettes pour changer l’ordre des catégories, ou cliquez pour y aller directement</div>
-   <div style="display:flex;flex-wrap:wrap;gap:10px">
-    ${themeOrder().map(k=>`<div draggable="true" ondragstart="dragThemeStart('${k}')" ondragover="event.preventDefault()" ondrop="dropTheme('${k}')" onclick="scrollToTheme('${k}')" style="padding:10px 16px;border-radius:var(--r-s);border:1px solid var(--line);background:var(--bg);cursor:pointer;font-weight:600;font-size:14px">${THEMES[k].label}</div>`).join('')}
-   </div>
-  </div>
+  <p>Ce sont toutes les questions que vous posez depuis toujours aux mariés. Rien n’est supprimé : désactivez celles que vous ne voulez plus poser, ou modifiez leur formulation — le changement s’applique à tous les mariages. Dans la colonne de gauche, glissez une catégorie pour changer son ordre, ou cliquez dessus pour y aller directement.</p></div>
   ${themeOrder().map(k=>{
     const items=grouped[k]||[];
     const activeCount=items.filter(q=>q.active).length;
