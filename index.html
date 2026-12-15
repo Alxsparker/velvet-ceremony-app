@@ -524,13 +524,13 @@ function viewAdminBank(){
   ${themeOrder().map(k=>{
     const items=grouped[k]||[];
     const activeCount=items.filter(q=>q.active).length;
-    return `<div class="bank-theme" id="theme-${k}"><div class="head"><h4 style="display:inline">${THEMES[k].label}</h4><span class="row" style="gap:12px"><span class="muted" style="font-size:12px">${activeCount}/${items.length} actives</span><button class="btn ghost small" onclick="openModal('newQuestion','${k}')">+ Ajouter</button></span></div>
+    return `<div class="bank-theme" id="theme-${k}" ondragover="event.preventDefault()" ondrop="dropBankQuestion(null,'${k}')"><div class="head"><h4 style="display:inline">${THEMES[k].label}</h4><span class="row" style="gap:12px"><span class="muted" style="font-size:12px">${activeCount}/${items.length} actives</span><button class="btn ghost small" onclick="openModal('newQuestion','${k}')">+ Ajouter</button></span></div>
     ${items.map(q=>`<div class="bank-item ${q.active?'':'inactive'}" draggable="true" ondragstart="dragBankStart(${q.i})" ondragover="event.preventDefault()" ondrop="dropBankQuestion(${q.i},'${k}')">
-      <span class="drag-handle-rect" title="Glisser pour réordonner">⠿</span>
+      <span class="drag-handle-rect" title="Glisser pour réordonner, ou vers une autre catégorie">⠿</span>
       <div class="switch ${q.active?'on':''}" onclick="toggleBank(${q.i})"><i></i></div>
       <textarea rows="1" oninput="autoGrow(this)" onchange="editBank(${q.i},this.value)" data-autogrow="1">${esc(q.text)}</textarea>
       <button class="btn ghost small danger" style="padding:4px 9px" title="Supprimer définitivement" onclick="deleteBankQuestion(${q.i})">✕</button>
-    </div>`).join('')}
+    </div>`).join('')||'<p class="muted" style="font-size:13px;margin:4px 0">Aucune question ici — glissez-en une depuis une autre catégorie.</p>'}
     </div>`
   }).join('')}
  `+shellEnd
@@ -540,18 +540,24 @@ let draggedBankI=null;
 function dragBankStart(i){draggedBankI=i}
 async function dropBankQuestion(targetI,theme){
  if(draggedBankI===null||draggedBankI===targetI)return;
+ const dragged=db.bank.find(q=>q.i===draggedBankI);
+ if(!dragged)return;
+ const changingTheme=dragged.theme!==theme;
+ if(changingTheme&&!confirm(`Déplacer cette question vers « ${THEMES[theme].label} » ?\n\n« ${dragged.text} »`)){draggedBankI=null;return}
  const order=themeOrder();
+ dragged.theme=theme;
  const items=db.bank.filter(q=>q.theme===theme);
  const fromIdx=items.findIndex(q=>q.i===draggedBankI);
- const toIdx=items.findIndex(q=>q.i===targetI);
- if(fromIdx<0||toIdx<0)return;
+ if(fromIdx<0)return;
+ const toIdx=targetI==null?items.length-1:items.findIndex(q=>q.i===targetI);
  const[moved]=items.splice(fromIdx,1);
- items.splice(toIdx,0,moved);
+ items.splice(toIdx<0?items.length:toIdx,0,moved);
  const newBank=[];
  order.forEach(k=>newBank.push(...(k===theme?items:db.bank.filter(q=>q.theme===k))));
  db.bank=newBank;
  draggedBankI=null;render();
  await Promise.all(items.map((q,idx)=>sb.from('velvet_bank').update({sort_order:idx}).eq('qi',q.i)));
+ if(changingTheme)await sb.from('velvet_bank').update({theme}).eq('qi',dragged.i);
 }
 async function toggleBank(i){const q=db.bank.find(q=>q.i===i);q.active=!q.active;render();await sb.from('velvet_bank').update({active:q.active}).eq('qi',i)}
 async function editBank(i,v){const q=db.bank.find(q=>q.i===i);q.text=v.trim()||q.text;await sb.from('velvet_bank').update({text:q.text}).eq('qi',i)}
