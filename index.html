@@ -81,7 +81,7 @@ textarea{resize:vertical}
 
 /* ---------- Admin (ink world) ---------- */
 .admin-shell{display:grid;grid-template-columns:252px 1fr;min-height:100vh}
-.rail{background:var(--surface);border-right:1px solid var(--line);padding:28px 22px;display:flex;flex-direction:column;position:sticky;top:0;height:100vh}
+.rail{background:var(--surface);border-right:1px solid var(--line);padding:28px 22px;display:flex;flex-direction:column;min-height:100vh}
 .mark{display:flex;align-items:center;gap:10px;font-family:var(--f-display);font-style:italic;font-size:20px}
 .mark svg{flex:none}
 .rail nav{margin-top:38px;display:flex;flex-direction:column;gap:4px}
@@ -150,6 +150,8 @@ textarea{resize:vertical}
 .bank-theme > .head{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:10px}
 .bank-theme h4{font-size:15px;font-weight:600;font-family:var(--f-body)}
 .bank-item{display:grid;grid-template-columns:auto auto 1fr auto;gap:12px;align-items:start;padding:10px 4px;border-bottom:1px solid var(--line);cursor:grab}
+.drag-ghost{opacity:.35}
+.drop-above{box-shadow:0 -3px 0 0 var(--gold)}
 .bank-item .drag-handle-rect{padding-top:6px}
 .bank-item textarea{min-height:40px;background:transparent;border:1px solid transparent;padding:4px 6px}
 .bank-item textarea:hover,.bank-item textarea:focus{background:var(--raised);border-color:var(--line)}
@@ -498,7 +500,7 @@ function themeOrder(){
  return seen;
 }
 let draggedThemeKey=null;
-function dragThemeStart(k){draggedThemeKey=k}
+function dragThemeStart(k,ev){draggedThemeKey=k;ghostStart(ev)}
 async function dropTheme(targetK){
  if(!draggedThemeKey||draggedThemeKey===targetK)return;
  const order=themeOrder();
@@ -517,15 +519,15 @@ function scrollToTheme(k){document.getElementById('theme-'+k)?.scrollIntoView({b
 function viewAdminBank(){
  const grouped={};
  db.bank.forEach(q=>{(grouped[q.theme]=grouped[q.theme]||[]).push(q)});
- const subNav=themeOrder().map(k=>`<a class="sub" draggable="true" ondragstart="dragThemeStart('${k}')" ondragover="event.preventDefault()" ondrop="dropTheme('${k}')" onclick="scrollToTheme('${k}')">${THEMES[k].label}</a>`).join('');
+ const subNav=themeOrder().map(k=>`<a class="sub" draggable="true" ondragstart="dragThemeStart('${k}',event)" ondragover="event.preventDefault();showDropLine(event)" ondrop="dropTheme('${k}')" onclick="scrollToTheme('${k}')">${THEMES[k].label}</a>`).join('');
  return shellStart('b',subNav)+`
   <div class="admin-header"><div class="eyebrow">Vos questions</div><h1>Banque de questions</h1>
   <p>Ce sont toutes les questions que vous posez depuis toujours aux mariés. Rien n’est supprimé : désactivez celles que vous ne voulez plus poser, ou modifiez leur formulation — le changement s’applique à tous les mariages. Dans la colonne de gauche, glissez une catégorie pour changer son ordre, ou cliquez dessus pour y aller directement.</p></div>
   ${themeOrder().map(k=>{
     const items=grouped[k]||[];
     const activeCount=items.filter(q=>q.active).length;
-    return `<div class="bank-theme" id="theme-${k}" ondragover="event.preventDefault()" ondrop="dropBankQuestion(null,'${k}')"><div class="head"><h4 style="display:inline">${THEMES[k].label}</h4><span class="row" style="gap:12px"><span class="muted" style="font-size:12px">${activeCount}/${items.length} actives</span><button class="btn ghost small" onclick="openModal('newQuestion','${k}')">+ Ajouter</button></span></div>
-    ${items.map(q=>`<div class="bank-item ${q.active?'':'inactive'}" draggable="true" ondragstart="dragBankStart(${q.i})" ondragover="event.preventDefault()" ondrop="dropBankQuestion(${q.i},'${k}')">
+    return `<div class="bank-theme" id="theme-${k}" ondragover="event.preventDefault();showDropLine(event)" ondrop="dropBankQuestion(null,'${k}')"><div class="head"><h4 style="display:inline">${THEMES[k].label}</h4><span class="row" style="gap:12px"><span class="muted" style="font-size:12px">${activeCount}/${items.length} actives</span><button class="btn ghost small" onclick="openModal('newQuestion','${k}')">+ Ajouter</button></span></div>
+    ${items.map(q=>`<div class="bank-item ${q.active?'':'inactive'}" draggable="true" ondragstart="dragBankStart(${q.i},event)" ondragover="event.preventDefault();event.stopPropagation();showDropLine(event)" ondrop="event.stopPropagation();dropBankQuestion(${q.i},'${k}')">
       <span class="drag-handle-rect" title="Glisser pour réordonner, ou vers une autre catégorie">⠿</span>
       <div class="switch ${q.active?'on':''}" onclick="toggleBank(${q.i})"><i></i></div>
       <textarea rows="1" oninput="autoGrow(this)" onchange="editBank(${q.i},this.value)" data-autogrow="1">${esc(q.text)}</textarea>
@@ -536,8 +538,22 @@ function viewAdminBank(){
  `+shellEnd
 }
 
+function ghostStart(ev){
+ const el=ev.currentTarget;
+ el.classList.add('drag-ghost');
+ el.addEventListener('dragend',()=>{el.classList.remove('drag-ghost');clearDropLine()},{once:true});
+}
+let dropLineEl=null;
+function showDropLine(ev){
+ const el=ev.currentTarget;
+ if(dropLineEl&&dropLineEl!==el)dropLineEl.classList.remove('drop-above');
+ el.classList.add('drop-above');
+ dropLineEl=el;
+}
+function clearDropLine(){if(dropLineEl){dropLineEl.classList.remove('drop-above');dropLineEl=null}}
+
 let draggedBankI=null;
-function dragBankStart(i){draggedBankI=i}
+function dragBankStart(i,ev){draggedBankI=i;ghostStart(ev)}
 async function dropBankQuestion(targetI,theme){
  if(draggedBankI===null||draggedBankI===targetI)return;
  const dragged=db.bank.find(q=>q.i===draggedBankI);
