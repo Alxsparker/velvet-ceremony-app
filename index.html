@@ -558,16 +558,23 @@ async function dropTheme(targetK){
  draggedThemeKey=null;render();
  await Promise.all(db.bank.map((q,idx)=>sb.from('velvet_bank').update({sort_order:idx}).eq('qi',q.i)));
 }
+function scrollToTheme(k){document.getElementById('theme-'+k)?.scrollIntoView({behavior:'smooth',block:'start'})}
 function viewAdminBank(){
  const grouped={};
  db.bank.forEach(q=>{(grouped[q.theme]=grouped[q.theme]||[]).push(q)});
  return shellStart('b')+`
   <div class="admin-header"><div class="eyebrow">Vos questions</div><h1>Banque de questions</h1>
-  <p>Ce sont toutes les questions que vous posez depuis toujours aux mariés. Rien n’est supprimé : désactivez celles que vous ne voulez plus poser, ou modifiez leur formulation — le changement s’applique à tous les mariages. Vous pouvez aussi glisser une catégorie entière pour en changer l’ordre.</p></div>
+  <p>Ce sont toutes les questions que vous posez depuis toujours aux mariés. Rien n’est supprimé : désactivez celles que vous ne voulez plus poser, ou modifiez leur formulation — le changement s’applique à tous les mariages.</p></div>
+  <div class="card" style="margin-bottom:24px">
+   <div class="muted" style="font-size:12.5px;margin-bottom:12px">Glissez les vignettes pour changer l’ordre des catégories, ou cliquez pour y aller directement</div>
+   <div style="display:flex;flex-wrap:wrap;gap:10px">
+    ${themeOrder().map(k=>`<div draggable="true" ondragstart="dragThemeStart('${k}')" ondragover="event.preventDefault()" ondrop="dropTheme('${k}')" onclick="scrollToTheme('${k}')" style="padding:10px 16px;border-radius:var(--r-s);border:1px solid var(--line);background:var(--bg);cursor:pointer;font-weight:600;font-size:14px">${THEMES[k].label}</div>`).join('')}
+   </div>
+  </div>
   ${themeOrder().map(k=>{
     const items=grouped[k]||[];
     const activeCount=items.filter(q=>q.active).length;
-    return `<div class="bank-theme" ondragover="event.preventDefault()" ondrop="dropTheme('${k}')"><div class="head"><span class="drag-handle-rect" draggable="true" ondragstart="dragThemeStart('${k}')" title="Glisser pour réordonner la catégorie" style="margin-right:8px">⠿</span><h4 style="display:inline">${THEMES[k].label}</h4><span class="row" style="gap:12px"><span class="muted" style="font-size:12px">${activeCount}/${items.length} actives</span><button class="btn ghost small" onclick="openModal('newQuestion','${k}')">+ Ajouter</button></span></div>
+    return `<div class="bank-theme" id="theme-${k}"><div class="head"><h4 style="display:inline">${THEMES[k].label}</h4><span class="row" style="gap:12px"><span class="muted" style="font-size:12px">${activeCount}/${items.length} actives</span><button class="btn ghost small" onclick="openModal('newQuestion','${k}')">+ Ajouter</button></span></div>
     ${items.map(q=>`<div class="bank-item ${q.active?'':'inactive'}" draggable="true" ondragstart="dragBankStart(${q.i})" ondragover="event.preventDefault()" ondrop="dropBankQuestion(${q.i},'${k}')">
       <span class="drag-handle-rect" title="Glisser pour réordonner">⠿</span>
       <div class="switch ${q.active?'on':''}" onclick="toggleBank(${q.i})"><i></i></div>
