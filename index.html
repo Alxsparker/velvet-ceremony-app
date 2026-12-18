@@ -266,7 +266,7 @@ function rowToWedding(r){
 }
 function rowToPerson(r){
  return {id:r.id,weddingId:r.wedding_id,name:r.name,role:r.role,code:r.code,phone:r.phone,email:r.email,gender:r.gender||null,
-  relation:r.relation,speech:r.speech,vows:r.vows,answers:r.answers||{},skipped:(r.skipped_question_ids||[]),sortOrder:r.sort_order,seenPct:r.seen_pct||0}
+  relation:r.relation,speech:r.speech,vows:r.vows,answers:r.answers||{},skipped:(r.skipped_question_ids||[]),sortOrder:r.sort_order,seenPct:r.seen_pct||0,inviteMsg:r.invite_msg||''}
 }
 function rowToTrame(r){
  return {id:r.id,weddingId:r.wedding_id,time:r.time,dur:r.duration_minutes,label:r.label,cat:r.category,note:r.note,
@@ -661,9 +661,13 @@ function personRect(p){
   <button class="person-edit-rect" title="Modifier cette fiche" onclick="openModal('editPerson','${p.id}')">✎</button>
  </div>`
 }
+function inviteText(p){
+ const intro=(p.inviteMsg||'').trim()||`${p.name}, voici votre accès personnel pour le mariage de ${wedding().names}.`;
+ return `${intro}\nLien : https://app.loveandlive.fr/\nVotre code : ${p.code}`;
+}
 async function copyInvite(id){
  const p=wedding().people.find(x=>x.id===id);
- const t=`${p.name}, voici votre accès personnel pour le mariage de ${wedding().names}.\nLien : https://app.loveandlive.fr/\nVotre code : ${p.code}`;
+ const t=inviteText(p);
  if(p.email){
   window.location.href=`mailto:${encodeURIComponent(p.email)}?subject=${encodeURIComponent('Votre accès — mariage de '+wedding().names)}&body=${encodeURIComponent(t)}`;
   return;
@@ -684,12 +688,12 @@ async function deletePerson(id){
 async function savePerson(id){
  const p=wedding().people.find(x=>x.id===id);if(!p)return;
  p.name=$('#epName').value.trim()||p.name;
- if(p.role==='marie')p.gender=$('#epGender').value||null;
+ if(p.role==='marie'){p.gender=$('#epGender').value||null;p.inviteMsg=$('#epInviteMsg').value.trim()}
  if(p.role==='intervenant')p.relation=$('#epRelation').value.trim();
  p.phone=$('#epPhone').value.trim();
  p.email=$('#epEmail').value.trim();
  st.modal=null;render();
- await sb.from('velvet_people').update({name:p.name,gender:p.gender||null,relation:p.relation||null,phone:p.phone||null,email:p.email||null}).eq('id',id);
+ await sb.from('velvet_people').update({name:p.name,gender:p.gender||null,relation:p.relation||null,phone:p.phone||null,email:p.email||null,invite_msg:p.inviteMsg||null}).eq('id',id);
 }
 let draggedPersonId=null;
 function dragPersonStart(id){draggedPersonId=id}
@@ -874,6 +878,7 @@ function viewModal(){
   ${p.role==='intervenant'?`<div class="field"><label>Lien avec les mariés</label><input id="epRelation" value="${esc(p.relation||'')}"></div>`:''}
   <div class="field"><label>Téléphone (facultatif)</label><input id="epPhone" type="tel" value="${esc(p.phone||'')}"></div>
   <div class="field"><label>Email (facultatif)</label><input id="epEmail" type="email" value="${esc(p.email||'')}"></div>
+  ${p.role==='marie'?`<div class="field"><label>Message d'invitation personnalisé (facultatif)</label><textarea id="epInviteMsg" rows="3" placeholder="${esc(p.name)}, voici votre accès personnel pour le mariage de ${esc(wedding().names)}.">${esc(p.inviteMsg||'')}</textarea><p class="muted" style="font-size:11px;margin-top:4px">Laissez vide pour garder le message par défaut. Le lien et le code sont toujours ajoutés automatiquement à la fin.</p></div>`:''}
   <div class="row" style="margin-top:10px"><button class="btn primary" onclick="savePerson('${p.id}')">Enregistrer</button><button class="btn ghost" onclick="closeModal()">Annuler</button></div>
   <hr class="hairline" style="margin:18px 0">
   <button class="btn ghost danger" style="width:100%" onclick="deletePerson('${p.id}')">Supprimer définitivement cette fiche</button>
